@@ -93,6 +93,26 @@ python tools/rank_kg_model.py --se se2_best_tta4 --tag _se2r8b3 --reps 8 --reg b
 - `kg_features.py` 用 KataGo 分析 21,677 盤棋，在 RTX 4080 SUPER 上約需 5 小時。可以用 `--stop-at HH:MM` 分次執行，會從中斷處繼續。
 - 輸出：`outputs/kg/submission_rank_kg_se2r8b3.csv`（800 列）；交叉驗證結果在 `outputs/kg/rank_kg_cv_se2r8b3.json`。
 
+## 重要模組的輸入與輸出
+
+| 程式 | 輸入 | 輸出 |
+|---|---|---|
+| `tools/get_data.py` | 官方 release `aicup2026_go_training_v1.1.tar.xz`（自動下載） | `training/train_<等級>.csv`（10 個檔案） |
+| `kg_features.build_games()` | `training/`、`tests/rank_prediction_test_*.csv` | `kg_feats/games.csv`（800 位校準玩家與測試題的棋譜清單）、`kg_feats/games_sgf.pkl` |
+| `tools/se_prep.py` | `training/`、`kg_feats/games.csv`、`kg_feats/games_sgf.pkl` | `se_data/`（排除校準玩家後的訓練棋譜陣列、`players.csv`、校準與測試棋譜） |
+| `tools/pid_prep.py` | `tests/player_identification_*.csv` | `se_data/pid_<池>_*.npz`（四個池的候選與查詢棋譜） |
+| `tools/kg_setup.py` | KataGo v1.18.2 與兩個網路（自動下載） | `katago/` |
+| `tools/kg_features.py` | `kg_feats/games.csv`、`kg_feats/games_sgf.pkl`、`katago/` | `kg_feats/`（逐手分析結果與每盤特徵，每 400 盤一個分塊，可中斷後接續） |
+| `tools/se_train.py` | `se_data/`；接續訓練時另讀 `se_runs/<起點>/best.pt` | `se_runs/<run>/best.pt`（驗證最好）、`last.pt`（接續用） |
+| `tools/se_infer.py` | `se_runs/se2/best.pt`、`se_data/` | `se_feats/se2_best_tta4.npz`（每盤的 SE 證據） |
+| `tools/rank_kg_model.py` | `kg_feats/`、`se_feats/se2_best_tta4.npz`、`se_data/players.csv` | `outputs/kg/submission_rank_kg_<tag>.csv`、交叉驗證結果 `outputs/kg/rank_kg_cv_<tag>.json` |
+| `tools/style_train.py` | `se_data/`、`se_runs/<起點>/best.pt` | `se_runs/<run>/best.pt`、`last.pt` |
+| `tools/style_infer.py` | `se_runs/<run>/best.pt`、`se_data/pid_*` | `se_feats/style_<run>_best.npz`（每盤棋譜嵌入） |
+| `tools/style_infer_sym.py` | 同上 | `se_feats/style_<run>_best_sym8.npz`（8 種對稱平均） |
+| `tools/merge_style.py` | `se_feats/style_*.npz` | `se_feats/<out>.npz`（原測試集用單一方向、新增測試集用 8 種對稱平均） |
+| `tools/pid_fp.py` | `tests/player_identification_*.csv` | `outputs/pid/fp_scores_*.npz`（每個池的指紋分數矩陣）與只用指紋的提交檔 |
+| `tools/pid_combine.py` | `outputs/pid/fp_scores_*.npz`、`se_feats/style_*.npz`、`se_data/pid_*_cand.npz` | `outputs/pid/submission_player_combo_*.csv`（1,600 列） |
+
 ## 檔案說明
 
 | 檔案 | 功能 |
