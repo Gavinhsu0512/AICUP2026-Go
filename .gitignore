@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+# data and intermediate outputs (test data must not be published: AIdea NDA)
+training/
+tests/
+se_data/
+se_feats/
+kg_feats/
+katago/
+outputs/
+logs/
+se_runs/*/last.pt
